@@ -20,6 +20,7 @@ const INTRO_MS = { wide: 1700, narrow: 1300 };
 const SWAP_OUT = 140;
 const SWAP_IN = 260;
 const CLOSE = 0.1;
+const LEAP = { gap: 2.6, lead: 0.5, calm: 1.4, hold: 1400 };
 const STORY_RATE = 0.4;
 const READ = { base: 1.2, chars: 28, min: 4, max: 6 };
 const SCROLL_KEYS = { ArrowDown: 40, ArrowUp: -40, PageDown: 0.875, PageUp: -0.875, " ": 0.875, Home: -1e9, End: 1e9 };
@@ -51,6 +52,7 @@ export default function Tour({ film, sections, deep, intro, slim = false, tryabl
       mod: null, film: null, mode: null, state: "open", open: false, top: 0, span: 0, vh: 1, per: 1, raw: 0, liveAt: 0, near: false, dead: false,
       wanted: false, armed: false, cut: false, hold: null, dip: 0, intro: 0, rest: 0, timer: 0, idle: 0, docs: new WeakMap(), lost: null,
       pin: "", tight: null, wide: null, loading: false, land: 0, slim: false, swap: null, shown: false, story: false, play: 0, view: false, k: "", pace: [],
+      leap: 0, rush: 0, was: 0,
     };
     const bar = box.querySelector(".f-hdr");
     const capsule = bar?.querySelector(".f-hdr-in") ?? null;
@@ -302,6 +304,10 @@ export default function Tour({ film, sections, deep, intro, slim = false, tryabl
       if (!S.open) {
         if (film.u > 0.0005 || film.target > 0.0005) film.jump(0);
         S.cut = false;
+        if (S.leap) {
+          S.leap = 0;
+          scene.classList.remove("is-dip");
+        }
       } else if (S.story) {
         if (S.cut) {
           film.jump(S.play);
@@ -326,6 +332,25 @@ export default function Tour({ film, sections, deep, intro, slim = false, tryabl
           S.cut = false;
         } else if (!passing) {
           film.setTarget(S.raw);
+        }
+        S.rush += (Math.abs(S.raw - S.was) / Math.max(dt, 0.004) - S.rush) * (1 - Math.exp(-dt / 0.08));
+        S.was = S.raw;
+        const free = S.mode === "wide" && !S.dip && S.hold === null && seen && !passing && !film.live;
+        if (S.leap && !free) {
+          S.leap = 0;
+          scene.classList.remove("is-dip");
+        } else if (S.leap) {
+          const waited = performance.now() - S.leap;
+          if (waited >= 170 && (S.rush < LEAP.calm || waited > LEAP.hold)) {
+            S.leap = 0;
+            film.leap(LEAP.lead);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (!S.leap) scene.classList.remove("is-dip");
+            }));
+          }
+        } else if (free && film.lag > LEAP.gap) {
+          S.leap = performance.now();
+          scene.classList.add("is-dip");
         }
       }
       if (film.live && Math.abs(box.scrollTop - S.liveAt) > S.vh * 0.04) setLive(false);
@@ -472,7 +497,8 @@ export default function Tour({ film, sections, deep, intro, slim = false, tryabl
       S.intro = 0;
       clearTimeout(S.dip);
       S.dip = 0;
-      scene.classList.remove("is-cut");
+      S.leap = 0;
+      scene.classList.remove("is-cut", "is-dip");
       disarm();
       S.film?.destroy();
       S.film = null;

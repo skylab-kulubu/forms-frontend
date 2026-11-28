@@ -1,4 +1,4 @@
-import { Actor, M, REDUCED, clamp, ease, evalTrack, lerp, retime, seg, setStage, visibleOf } from "../film/engine.js";
+import { Actor, FEEL, M, REDUCED, clamp, ease, evalTrack, glide, lerp, retime, seg, setStage, visibleOf } from "../film/engine.js";
 import { IDS, createApplicantsServer } from "@/lib/demo/server/applicants";
 import { demoBackend } from "@/lib/demo/server/serve";
 import { CAPTIONS as SCRIPT, SPAN, T } from "./script.js";
@@ -7,7 +7,6 @@ import ghostPhone from "./ghost-phone.webp";
 
 const GHOST = `url(${ghostPhone.src})`;
 
-const OMEGA = 4.4;
 const HORIZON = 0.5;
 const STEPS = 30;
 const REST_AFTER = 500;
@@ -38,6 +37,7 @@ export const framed = (t) => framedAt(TIME.map.film(t));
 
 export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = null, compact = false, hold = false }) {
   const state = { u: 0, v: 0, target: 0, last: 0, px: 0, py: 0, tx: 0, ty: 0, live: null, flat: 0, running: false, raf: 0, hold, rest: false, quiet: 0, timer: 0, swing: 0, framing: false };
+  const feel = compact ? FEEL.story : FEEL.scroll;
   const area = (u) => {
     const box = areaOf(TIME.map.tour(u));
     return box.top === undefined ? { ...box, top: 0 } : box;
@@ -125,29 +125,26 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
   }
 
   function advance(dt) {
-    const target = clamp(state.target, 0, T.total);
-    const gap = state.u - target;
-    const pull = state.v + OMEGA * gap;
-    const decay = Math.exp(-OMEGA * dt);
-    state.u = target + (gap + pull * dt) * decay;
-    state.v = (state.v - OMEGA * pull * dt) * decay;
-    if (Math.abs(target - state.u) < 0.0003 && Math.abs(state.v) < 0.002) {
-      state.u = target;
-      state.v = 0;
-    }
-    state.u = clamp(state.u, 0, T.total);
+    const [u, v] = glide(state.u, state.v, clamp(state.target, 0, T.total), dt, feel);
+    state.u = clamp(u, 0, T.total);
+    state.v = v;
   }
 
-  function ahead(t) {
+  function forecast() {
     const target = clamp(state.target, 0, T.total);
-    const gap = state.u - target;
-    return clamp(target + (gap + (state.v + OMEGA * gap) * t) * Math.exp(-OMEGA * t), 0, T.total);
+    const path = [state.u];
+    let u = state.u;
+    let v = state.v;
+    for (let step = 1; step <= STEPS; step += 1) {
+      [u, v] = glide(u, v, target, HORIZON / STEPS, feel);
+      path.push(clamp(u, 0, T.total));
+    }
+    return path;
   }
 
   const floatOf = (u) => (REDUCED || compact || u < T.form + 0.2 || u > T.end - 0.3 ? 0 : 0.35);
 
-  function stepOf(actor, track, t, seconds) {
-    const u = t ? ahead(t) : state.u;
+  function stepOf(actor, track, t, seconds, u) {
     setStage(area(u));
     const goal = state.live ? 1 : 0;
     const flat = goal + (state.flat - goal) * Math.exp(-t / 0.18);
@@ -200,15 +197,16 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
     const fadeWas = handset.fade;
     handset.tick(elapsed);
     if (handset.ready && handset.fade >= 1 && cover.style.backgroundImage) cover.style.backgroundImage = "";
-    const steps = [stepOf(handset, phone.track, 0, seconds)];
+    const steps = [stepOf(handset, phone.track, 0, seconds, u)];
     const steady = !gliding && handset.fade === fadeWas;
     if (!(steady && handset.motion && now - handset.motionAt < 240)) {
       if (!steady || floatOf(u) > 0) {
         handset.motionAt = now;
         upkeep = steady;
+        const path = forecast();
         for (let step = 1; step <= STEPS; step += 1) {
           const t = (HORIZON * step) / STEPS;
-          steps.push(stepOf(handset, phone.track, t, seconds + t));
+          steps.push(stepOf(handset, phone.track, t, seconds + t, path[step]));
         }
       }
       handset.setMotion(steps, HORIZON * 1000, clock);
@@ -296,6 +294,14 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
       if (next === state.target && next === state.u && state.v === 0) return;
       state.target = next;
       state.u = next;
+      state.v = 0;
+      poke();
+    },
+    get lag() { return Math.abs(state.target - state.u); },
+    leap(lead) {
+      const gap = state.target - state.u;
+      if (Math.abs(gap) <= lead) return;
+      state.u = state.target - Math.sign(gap) * lead;
       state.v = 0;
       poke();
     },

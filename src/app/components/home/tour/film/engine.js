@@ -7,6 +7,33 @@ export const typed = (text, t) => text.slice(0, Math.round(clamp(t) * text.lengt
 export const R = (x, y, w, h) => ({ x, y, w, h });
 export const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+export const FEEL = {
+  scroll: { soft: 2.4, firm: 4.4, near: 0.25, far: 1.1, top: 2 },
+  story: { soft: 4.4, firm: 4.4, near: 0, far: 1, top: 0 },
+};
+
+const SLICE = 1 / 120;
+
+export function glide(u, v, target, dt, feel) {
+  const steps = Math.max(1, Math.ceil(dt / SLICE));
+  const h = dt / steps;
+  let at = u;
+  let speed = v;
+  for (let step = 0; step < steps; step += 1) {
+    const raw = target - at;
+    const size = Math.abs(raw);
+    if (size < 0.0003 && Math.abs(speed) < 0.002) return [target, 0];
+    const dir = Math.sign(raw);
+    const k = clamp((size - feel.near) / (feel.far - feel.near));
+    const w = feel.soft + (feel.firm - feel.soft) * k * k * (3 - 2 * k);
+    const reach = feel.top > 0 ? Math.min(size, (2 * feel.top) / w) : size;
+    speed += (w * w * reach * dir - 2 * w * speed) * h;
+    if (speed * dir > w * size) speed = dir * w * size;
+    at += speed * h;
+  }
+  return [at, speed];
+}
+
 export function timeMap(pairs) {
   const outer = pairs.map(([t]) => t);
   const inner = pairs.map(([, u]) => u);

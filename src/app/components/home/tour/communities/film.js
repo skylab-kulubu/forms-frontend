@@ -1,4 +1,4 @@
-import { Actor, M, REDUCED, RIM, clamp, ease, evalTrack, lerp, retime, seg, setStage, visibleOf } from "../film/engine.js";
+import { Actor, FEEL, M, REDUCED, RIM, clamp, ease, evalTrack, glide, lerp, retime, seg, setStage, visibleOf } from "../film/engine.js";
 import { CAPTIONS as SCRIPT, SPAN, T } from "./script.js";
 import { createStudio } from "./studio.js";
 import { ANSWERS, SUBMIT_AT, createPhone } from "./phone.js";
@@ -11,7 +11,6 @@ import { TEMPLATE_IDS } from "@/lib/demo/server/communities/templates";
 
 const IDS = { FB: SEED.FB, F1: SEED.F1, W1: SEED.W1, TEAM: TEMPLATE_IDS.team };
 
-const OMEGA = 4.4;
 const HORIZON = 0.5;
 const STEPS = 30;
 const REST_AFTER = 500;
@@ -73,6 +72,7 @@ export const framed = (t) => framedAt(TIME.map.film(t));
 
 export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = null, compact = false, fit = false, fill = false, band = null, hold = false }) {
   const state = { u: 0, v: 0, target: 0, last: 0, px: 0, py: 0, tx: 0, ty: 0, live: null, flat: 0, running: false, raf: 0, lead: 556, fitAt: 0, hold, rest: false, quiet: 0, timer: 0, swing: 0, framing: false };
+  const feel = compact ? FEEL.story : FEEL.scroll;
   const server = { state: "none", responseId: null, busy: false };
   const backend = demoBackend(createCommunitiesServer);
   const demo = backend.get;
@@ -246,27 +246,24 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
   }
 
   function advance(dt) {
+    const [u, v] = glide(state.u, state.v, clamp(state.target, 0, T.total), dt, feel);
+    state.u = clamp(u, 0, T.total);
+    state.v = v;
+  }
+
+  function forecast() {
     const target = clamp(state.target, 0, T.total);
-    const gap = state.u - target;
-    const pull = state.v + OMEGA * gap;
-    const decay = Math.exp(-OMEGA * dt);
-    state.u = target + (gap + pull * dt) * decay;
-    state.v = (state.v - OMEGA * pull * dt) * decay;
-    if (Math.abs(target - state.u) < 0.0003 && Math.abs(state.v) < 0.002) {
-      state.u = target;
-      state.v = 0;
+    const path = [state.u];
+    let u = state.u;
+    let v = state.v;
+    for (let step = 1; step <= STEPS; step += 1) {
+      [u, v] = glide(u, v, target, HORIZON / STEPS, feel);
+      path.push(clamp(u, 0, T.total));
     }
-    state.u = clamp(state.u, 0, T.total);
+    return path;
   }
 
-  function ahead(t) {
-    const target = clamp(state.target, 0, T.total);
-    const gap = state.u - target;
-    return clamp(target + (gap + (state.v + OMEGA * gap) * t) * Math.exp(-OMEGA * t), 0, T.total);
-  }
-
-  function stepOf(actor, track, index, t, seconds) {
-    const u = t ? ahead(t) : state.u;
+  function stepOf(actor, track, index, t, seconds, u) {
     setStage(area(u));
     const goal = state.live ? 1 : 0;
     const flat = goal + (state.flat - goal) * Math.exp(-t / 0.18);
@@ -327,18 +324,20 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
     const seconds = now / 1000;
     const clock = document.timeline.currentTime ?? now;
     const gliding = state.u !== state.target || state.v !== 0 || state.flat !== flatWas;
+    let path = null;
     tracks.forEach(([actor, track], index) => {
       const fadeWas = actor.fade;
       actor.tick(elapsed);
-      const steps = [stepOf(actor, track, index, 0, seconds)];
+      const steps = [stepOf(actor, track, index, 0, seconds, u)];
       const steady = !gliding && actor.fade === fadeWas;
       if (steady && actor.motion && now - actor.motionAt < 240) return;
       if (!steady || floatOf(actor, u) > 0) {
         actor.motionAt = now;
         if (steady) upkeep.add(actor);
+        path ??= forecast();
         for (let step = 1; step <= STEPS; step += 1) {
           const t = (HORIZON * step) / STEPS;
-          steps.push(stepOf(actor, track, index, t, seconds + t));
+          steps.push(stepOf(actor, track, index, t, seconds + t, path[step]));
         }
       }
       actor.setMotion(steps, HORIZON * 1000, clock);
@@ -439,6 +438,14 @@ export function createFilm({ scene, world, area: areaOf, sway = true, onFrame = 
       if (next === state.target && next === state.u && state.v === 0) return;
       state.target = next;
       state.u = next;
+      state.v = 0;
+      poke();
+    },
+    get lag() { return Math.abs(state.target - state.u); },
+    leap(lead) {
+      const gap = state.target - state.u;
+      if (Math.abs(gap) <= lead) return;
+      state.u = state.target - Math.sign(gap) * lead;
       state.v = 0;
       poke();
     },
