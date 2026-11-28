@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { Activity, ArrowDown, ArrowUp, ChevronRight, Copy, EyeOff, LayoutTemplate, Lock, PencilLine, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
+import { DropdownMenu, DropdownMenuTrigger, Input } from "@skylab-kulubu/skylcn-ui";
 import {
   MenuPill, PANEL_SECTION, PANEL_STACK, PanelButton, PanelNotice, PanelTextarea, SectionHeader, Switch, ToggleRow,
 } from "@/app/admin/components/utils/SidePanel";
@@ -23,12 +24,10 @@ import { LIVE_LOCK_HINT, useFormActions } from "./useFormActions";
 import { colorOf, uniquePeople, useStudioPresence } from "./StudioPresence";
 import { NONE, useStudio } from "./StudioContext";
 import { CHOICE_PRESETS } from "./studio-presets";
-import { ChildTypeMenu } from "./StudioField";
+import { ChildTypeMenuContent } from "./StudioField";
 import {
   FIELD_TYPES, NO_VALUE_OPERATORS, REPEATER_CHILD_TYPES, RETYPE_OPTIONS, conditionPhrase, defaultCondition, fieldLabel, fieldTypeOf, operatorsFor, questionNumbers, visibleFieldsOf,
 } from "./studio-schema";
-
-const SMALL_INPUT = "h-8 rounded-lg border border-white/10 bg-neutral-900/60 px-2.5 text-xs text-neutral-200 outline-none transition-[border-color,box-shadow] placeholder:text-neutral-600 focus:border-skylab-400/50 focus:ring-2 focus:ring-skylab-400/20 [color-scheme:dark]";
 
 const REVEAL = {
   className: "-mx-1 overflow-hidden px-1",
@@ -89,7 +88,7 @@ function ShortTextSection({ field, actions, locked, child = false }) {
           <button key={type.id} type="button" disabled={locked}
             onClick={() => actions.updateProps(field.id, { inputType: type.id, identity: type.id === "email" ? props.identity : undefined })}
             className={`flex h-8 items-center gap-2 rounded-lg border px-2.5 text-2xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              current === type.id ? "border-white/20 bg-white/10 text-skylab-300" : "border-white/8 bg-white/2 text-neutral-500 hover:bg-white/8 hover:text-neutral-300"
+              current === type.id ? "border-ink/20 bg-ink/10 text-skylab-300" : "border-ink/8 bg-ink/2 text-neutral-500 hover:bg-ink/8 hover:text-neutral-300"
             }`}
           >
             <type.icon size={13} />
@@ -98,7 +97,7 @@ function ShortTextSection({ field, actions, locked, child = false }) {
         ))}
       </div>
       {current === "email" && canMarkCopy ? (
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Cevap kopyası bu adrese gider" hint="Giriş yapmadan gönderenler cevabın kopyasını bu adrese alır.">
             <Switch checked={props.identity === "email"} label="Cevap kopyası"
               onChange={() => actions.updateProps(field.id, { identity: props.identity === "email" ? undefined : "email" })}
@@ -107,7 +106,7 @@ function ShortTextSection({ field, actions, locked, child = false }) {
         </div>
       ) : null}
       {current === "link" ? (
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Birden fazla bağlantı">
             <Switch checked={Boolean(props.allowMultiple)} label="Birden fazla bağlantı" onChange={() => actions.updateProps(field.id, { allowMultiple: !props.allowMultiple })} />
           </KV>
@@ -136,9 +135,9 @@ function ComboboxSection({ field, actions, lockedValues }) {
       <SectionHeader title="Seçenekler"
         description={preset ? `Hazır liste: ${preset.label}, ${choices.length} seçenek.` : `${choices.length} seçenek. Tuvalde sorunun altında düzenlenir; birden çok satır yapıştırınca her satır bir seçenek olur.`}
       />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Hazır liste">
-          <MenuPill value={preset?.id ?? "none"} options={options}
+          <MenuPill label="Hazır liste" value={preset?.id ?? "none"} options={options}
             onSelect={(value) => {
               if (value === "none") actions.updateProps(field.id, { preset: null, choices: lockedValues.length ? lockedValues : ["Seçenek 1", "Seçenek 2"] });
               else actions.updateProps(field.id, { preset: value, choices: CHOICE_PRESETS.find((item) => item.id === value).data });
@@ -164,12 +163,12 @@ function ToggleSection({ field, actions, lockedValues }) {
   return (
     <section className={PANEL_SECTION}>
       <SectionHeader title="Etiketler" description="Başvuran anahtarı açıp kapatınca bu metinleri görür." />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Açıkken" hint={trueLocked ? LOCKED_OPTION_HINT : null}>
-          <input value={props.trueLabel ?? ""} readOnly={trueLocked} onChange={(event) => actions.updateProps(field.id, { trueLabel: event.target.value })} placeholder="Evet" className={`${SMALL_INPUT} w-28`} />
+          <Input inputSize="sm" value={props.trueLabel ?? ""} readOnly={trueLocked} onChange={(event) => actions.updateProps(field.id, { trueLabel: event.target.value })} placeholder="Evet" className="w-28" />
         </KV>
         <KV label="Kapalıyken" hint={falseLocked ? LOCKED_OPTION_HINT : null}>
-          <input value={props.falseLabel ?? ""} readOnly={falseLocked} onChange={(event) => actions.updateProps(field.id, { falseLabel: event.target.value })} placeholder="Hayır" className={`${SMALL_INPUT} w-28`} />
+          <Input inputSize="sm" value={props.falseLabel ?? ""} readOnly={falseLocked} onChange={(event) => actions.updateProps(field.id, { falseLabel: event.target.value })} placeholder="Hayır" className="w-28" />
         </KV>
       </div>
     </section>
@@ -181,11 +180,11 @@ function SliderSection({ field, actions }) {
   return (
     <section className={PANEL_SECTION}>
       <SectionHeader title="Aralık" />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         {[["En az", "min"], ["En çok", "max"], ["Artış", "step"]].map(([label, key]) => (
           <KV key={key} label={label}>
-            <input type="number" value={props[key] ?? ""} onChange={(event) => actions.updateProps(field.id, { [key]: event.target.value === "" ? "" : Number(event.target.value) })}
-              className={`${SMALL_INPUT} w-20 text-right`}
+            <Input inputSize="sm" type="number" value={props[key] ?? ""} onChange={(event) => actions.updateProps(field.id, { [key]: event.target.value === "" ? "" : Number(event.target.value) })}
+              className="w-20 text-right"
             />
           </KV>
         ))}
@@ -199,12 +198,12 @@ function FileSection({ field, actions, anonymous }) {
   return (
     <section className={PANEL_SECTION}>
       <SectionHeader title="Dosya" description="Boş bırakılırsa PDF, JPG, PNG ve DOCX kabul edilir." />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Türler">
-          <input value={props.acceptedFiles ?? ""} onChange={(event) => actions.updateProps(field.id, { acceptedFiles: event.target.value })} placeholder=".pdf,.jpg" className={`${SMALL_INPUT} w-32`} />
+          <Input inputSize="sm" value={props.acceptedFiles ?? ""} onChange={(event) => actions.updateProps(field.id, { acceptedFiles: event.target.value })} placeholder=".pdf,.jpg" className="w-32" />
         </KV>
         <KV label="En büyük boyut" hint="0 en büyük sınırı kullanır">
-          <input type="number" min="0" value={props.maxSize ?? 0} onChange={(event) => actions.updateProps(field.id, { maxSize: Number(event.target.value) || 0 })} className={`${SMALL_INPUT} w-16 text-right`} />
+          <Input inputSize="sm" type="number" min="0" value={props.maxSize ?? 0} onChange={(event) => actions.updateProps(field.id, { maxSize: Number(event.target.value) || 0 })} className="w-16 text-right" />
           <span className="text-2xs text-neutral-500">MB</span>
         </KV>
       </div>
@@ -229,16 +228,16 @@ function VisibilitySection({ field, fields, actions, disabledReason }) {
   if (needsValue && source) {
     if (source.type === "combobox" || source.type === "multi_choice") {
       valueControl = (
-        <MenuPill wide value={condition.value} placeholder="Seçenek seç" options={(source.props?.choices ?? []).map((choice) => ({ value: choice, label: choice }))}
+        <MenuPill wide label="Koşulun değeri" value={condition.value} placeholder="Seçenek seç" options={(source.props?.choices ?? []).map((choice) => ({ value: choice, label: choice }))}
           onSelect={(value) => update({ value })}
         />
       );
     } else if (source.type === "date" || source.type === "time") {
-      valueControl = <input type={source.type} value={condition.value ?? ""} onChange={(event) => update({ value: event.target.value })} className={`${SMALL_INPUT} w-36`} />;
+      valueControl = <Input inputSize="sm" type={source.type} value={condition.value ?? ""} onChange={(event) => update({ value: event.target.value })} className="w-36" />;
     } else {
       valueControl = (
-        <input type={source.type === "slider" || source.props?.inputType === "number" ? "number" : "text"} value={condition.value ?? ""}
-          onChange={(event) => update({ value: event.target.value })} placeholder="Değer" className={`${SMALL_INPUT} w-32 border-dashed`}
+        <Input inputSize="sm" type={source.type === "slider" || source.props?.inputType === "number" ? "number" : "text"} value={condition.value ?? ""}
+          onChange={(event) => update({ value: event.target.value })} placeholder="Değer" className="w-32 border-dashed"
         />
       );
     }
@@ -262,15 +261,15 @@ function VisibilitySection({ field, fields, actions, disabledReason }) {
           <AnimatePresence initial={false}>
             {condition ? (
               <motion.div key="condition" {...REVEAL}>
-                <div className="border-t border-white/5">
-                  <div className="divide-y divide-white/5">
+                <div className="border-t border-ink/5">
+                  <div className="divide-y divide-ink/5">
                     <KV label="Soru">
-                      <MenuPill wide value={condition.fieldId} options={previous.map((item) => ({ value: item.id, label: `${numbers.get(item.id)} · ${fieldLabel(item)}` }))}
+                      <MenuPill wide label="Koşulun sorusu" value={condition.fieldId} options={previous.map((item) => ({ value: item.id, label: `${numbers.get(item.id)} · ${fieldLabel(item)}` }))}
                         onSelect={(id) => actions.setCondition(field.id, defaultCondition(fields.find((item) => item.id === id)))}
                       />
                     </KV>
                     <KV label="Koşul">
-                      <MenuPill wide value={condition.operator} options={operators.map((operator) => ({ value: operator.value, label: operator.label }))}
+                      <MenuPill wide label="Koşul" value={condition.operator} options={operators.map((operator) => ({ value: operator.value, label: operator.label }))}
                         onSelect={(operator) => update({ operator, value: NO_VALUE_OPERATORS.includes(operator) ? "" : condition.value })}
                       />
                     </KV>
@@ -278,7 +277,7 @@ function VisibilitySection({ field, fields, actions, disabledReason }) {
                   <AnimatePresence initial={false}>
                     {needsValue ? (
                       <motion.div key="value" {...REVEAL}>
-                        <div className="border-t border-white/5"><KV label="Değer">{valueControl}</KV></div>
+                        <div className="border-t border-ink/5"><KV label="Değer">{valueControl}</KV></div>
                       </motion.div>
                     ) : null}
                   </AnimatePresence>
@@ -299,7 +298,7 @@ function MultiChoiceSection({ field, actions, lockedValues = [] }) {
       <SectionHeader title="Seçenekler"
         description={`${(field.props?.choices ?? []).length} seçenek. Tuvalde düzenlenir: Enter yeni seçenek açar, boş seçenekte Backspace siler, birden çok satır yapıştırınca her satır bir seçenek olur.`}
       />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Birden fazla seçim" hint={multiple ? "Başvuran istediği kadar seçenek işaretler." : "Başvuran yalnız bir seçenek işaretler."}>
           <Switch checked={multiple} label="Birden fazla seçim" onChange={() => actions.updateProps(field.id, { allowMultiple: !multiple })} />
         </KV>
@@ -329,7 +328,7 @@ function childMeta(child) {
 }
 
 function RepeaterSection({ field, actions, onOpenChild }) {
-  const [anchor, setAnchor] = useState(null);
+  const [adding, setAdding] = useState(false);
   const children = Array.isArray(field.props?.fields) ? field.props.fields : [];
   const rule = recordRuleOf(field.props);
   const ruleOption = RECORD_RULE_OPTIONS.find((option) => option.value === rule);
@@ -343,7 +342,7 @@ function RepeaterSection({ field, actions, onOpenChild }) {
     <section className={PANEL_SECTION}>
       <SectionHeader title="Kayıttaki alanlar" description="Başvuran bu alanların bir kopyasını istediği kadar ekler. Hiç dokunulmamış kayıt sayılmaz." />
       <KV label="Bir kayıtta dolması gereken" hint={ruleOption.hint}>
-        <MenuPill wide value={rule} options={RECORD_RULE_OPTIONS} onSelect={(value) => actions.updateProps(field.id, { recordRule: value })} />
+        <MenuPill wide label="Bir kayıtta dolması gereken" value={rule} options={RECORD_RULE_OPTIONS} onSelect={(value) => actions.updateProps(field.id, { recordRule: value })} />
       </KV>
       {children.length ? (
         <div>
@@ -353,9 +352,9 @@ function RepeaterSection({ field, actions, onOpenChild }) {
               const { Icon } = fieldTypeOf(child);
               const name = child.props?.question?.trim();
               return (
-                <div key={child.id} className="group/row relative flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-white/4">
+                <div key={child.id} className="group/row relative flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-ink/4">
                   <button type="button" onClick={() => onOpenChild(child.id)} aria-label={`${name || "Adsız alan"} ayarları`} className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skylab-400/40" />
-                  <span className="pointer-events-none grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-neutral-900/60 text-neutral-400"><Icon size={14} /></span>
+                  <span className="pointer-events-none grid size-8 shrink-0 place-items-center rounded-lg border border-ink/10 bg-neutral-900/60 text-neutral-400"><Icon size={14} /></span>
                   <span className="pointer-events-none min-w-0 flex-1">
                     <span className="block truncate text-xs text-neutral-200">
                       {name || <span className="text-neutral-600">Adsız alan</span>}
@@ -365,12 +364,12 @@ function RepeaterSection({ field, actions, onOpenChild }) {
                   </span>
                   <span className="relative flex items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100">
                     <button type="button" title="Yukarı taşı" aria-label="Yukarı taşı" disabled={index === 0} onClick={() => actions.moveChild(field.id, child.id, -1)}
-                      className="grid size-6 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-white/10 hover:text-neutral-200 disabled:opacity-30"
+                      className="grid size-6 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-ink/10 hover:text-neutral-200 disabled:opacity-30"
                     >
                       <ArrowUp size={12} />
                     </button>
                     <button type="button" title="Aşağı taşı" aria-label="Aşağı taşı" disabled={index === children.length - 1} onClick={() => actions.moveChild(field.id, child.id, 1)}
-                      className="grid size-6 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-white/10 hover:text-neutral-200 disabled:opacity-30"
+                      className="grid size-6 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-ink/10 hover:text-neutral-200 disabled:opacity-30"
                     >
                       <ArrowDown size={12} />
                     </button>
@@ -391,10 +390,10 @@ function RepeaterSection({ field, actions, onOpenChild }) {
       ) : (
         <p className="text-2xs text-neutral-500">Grupta henüz alan yok.</p>
       )}
-      <PanelButton icon={Plus} chevron active={Boolean(anchor)} className="w-full" onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}>
-        Alan ekle
-      </PanelButton>
-      <ChildTypeMenu anchor={anchor} onPick={add} onDismiss={() => setAnchor(null)} />
+      <DropdownMenu modal={false} open={adding} onOpenChange={setAdding}>
+        <DropdownMenuTrigger render={<PanelButton icon={Plus} chevron active={adding} className="w-full" />}>Alan ekle</DropdownMenuTrigger>
+        <ChildTypeMenuContent onPick={add} />
+      </DropdownMenu>
     </section>
   );
 }
@@ -431,14 +430,14 @@ function ChildInspector({ field, child, actions, onBack, onOpenChild }) {
     <div className={PANEL_STACK}>
       <section className={PANEL_SECTION}>
         <SectionHeader title="Alan ayarları" description="Adı tuvalde de yazabilirsin." />
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Ad">
-            <input value={child.props?.question ?? ""} placeholder="Alanın adı" onChange={(event) => actions.updateChild(field.id, child.id, { question: event.target.value })}
-              className={`${SMALL_INPUT} w-44`}
+            <Input inputSize="sm" value={child.props?.question ?? ""} placeholder="Alanın adı" onChange={(event) => actions.updateChild(field.id, child.id, { question: event.target.value })}
+              className="w-44"
             />
           </KV>
           <KV label="Tip">
-            <MenuPill wide value={child.type} options={CHILD_TYPE_OPTIONS} onSelect={(type) => actions.retypeChild(field.id, child.id, type)} />
+            <MenuPill wide label="Alanın tipi" value={child.type} options={CHILD_TYPE_OPTIONS} onSelect={(type) => actions.retypeChild(field.id, child.id, type)} />
           </KV>
           <KV label="Zorunlu" hint={requiredHint}>
             <Switch checked={required} disabled={rule !== "marked"} label="Zorunlu"
@@ -489,12 +488,12 @@ function QuestionInspector({ field, fields, actions, anonymous, onDuplicate, onR
         <SectionHeader title={isSeparator ? "Ayıraç" : "Soru ayarları"}
           description={isSeparator ? "Başlığı ve açıklamayı tuvalde yazarsın. Ayıraç numara almaz, cevap toplamaz." : protectedReason}
         />
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Tip">
             {locked || identity ? (
               <span className="inline-flex items-center gap-1 text-2xs text-neutral-400"><Lock size={11} />{fieldTypeOf(field).label}</span>
             ) : (
-              <MenuPill wide value={field.type} options={RETYPE_OPTIONS}
+              <MenuPill wide label="Soru tipi" value={field.type} options={RETYPE_OPTIONS}
                 onSelect={(type) => {
                   const removed = actions.retype(field.id, type);
                   if (removed > 0) onToast(`${removed} sorunun koşulu kaldırıldı`);
@@ -575,7 +574,7 @@ function MultiInspector({ ids, fields, actions, onDuplicate, onRemove }) {
           })}
         </div>
         {questions.length > 0 ? (
-          <div className="divide-y divide-white/5">
+          <div className="divide-y divide-ink/5">
             <KV label="Hepsi zorunlu" hint={someRequired && !allRequired ? "Şu an karışık" : null}>
               <Switch checked={allRequired} label="Hepsi zorunlu" onChange={() => actions.setRequired(ids, !allRequired)} />
             </KV>
@@ -589,9 +588,9 @@ function MultiInspector({ ids, fields, actions, onDuplicate, onRemove }) {
           ) : null}
           {savingOpen ? (
             <div className="flex gap-2">
-              <input autoFocus value={templateTitle} onChange={(event) => setTemplateTitle(event.target.value)} placeholder="Şablon adı"
+              <Input inputSize="sm" autoFocus value={templateTitle} onChange={(event) => setTemplateTitle(event.target.value)} placeholder="Şablon adı"
                 onKeyDown={(event) => { if (event.key === "Enter") saveTemplate(); if (event.key === "Escape") setSavingOpen(false); }}
-                className={`${SMALL_INPUT} min-w-0 flex-1`}
+                className="min-w-0 flex-1"
               />
               <PanelButton onClick={saveTemplate} disabled={isPending}>{isPending ? "Kaydediliyor" : "Kaydet"}</PanelButton>
             </div>
@@ -621,7 +620,7 @@ function TaskInspector({ task, timeLimitMinutes, closesAt, actions, onOpenTiming
             ? "Görev metni tuvalde Markdown ile yazılır. Kişisel süre açık: aday görevi başlatınca metin ve sorular açılır."
             : "Görev metni tuvalde Markdown ile yazılır ve formun başında görünür."}
         />
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Uzun metni katla">
             <Switch checked={task.collapsible !== false} label="Uzun metni katla" onChange={() => actions.setTask({ ...task, collapsible: task.collapsible === false })} />
           </KV>
@@ -635,7 +634,7 @@ function TaskInspector({ task, timeLimitMinutes, closesAt, actions, onOpenTiming
               ? `Kişisel süre: başlatınca ${durationText(timeLimitMinutes)}${closesAt ? ` · son başlama ${formatLongDate(closesAt)}` : ""}`
               : closesAt ? `Kapanış: ${formatLongDate(closesAt)}` : "Süre yok; form sen kapatana kadar açık kalır."}
           </span>
-          <button type="button" onClick={onOpenTiming} className="shrink-0 text-neutral-300 underline decoration-white/20 underline-offset-3 transition-colors hover:text-neutral-100">
+          <button type="button" onClick={onOpenTiming} className="shrink-0 text-neutral-300 underline decoration-ink/20 underline-offset-3 transition-colors hover:text-neutral-100">
             Zamanlama
           </button>
         </div>
@@ -666,7 +665,7 @@ function FillInspector({ fields, values }) {
     <div className={PANEL_STACK}>
       <section className={PANEL_SECTION}>
         <SectionHeader title="Doldurma" description={`${ui.template ? "Sorular" : "Form"} başvuran gibi doldurulur. Cevaplar hiçbir yere kaydedilmez, dosya yüklenmez.`} />
-        <div className="divide-y divide-white/5">
+        <div className="divide-y divide-ink/5">
           <KV label="Görünen soru"><span className="text-xs tabular-nums text-neutral-300">{visibleQuestions}</span></KV>
           <KV label="Koşul yüzünden gizli"><span className="text-xs tabular-nums text-neutral-300">{hidden.length}</span></KV>
         </div>
@@ -720,8 +719,8 @@ function RulesSection({ wf }) {
       <SectionHeader title="Kurallar"
         description="Başvuru kabulü, yeni başvurular ve otomatik kapanış akış sayfasında; burada akışın kuralları var."
       />
-      <input value={state.name ?? ""} onChange={(event) => dispatch({ type: "SET_META", key: "name", value: event.target.value })}
-        placeholder="Akış adı" aria-label="Akış adı" className={`${SMALL_INPUT} w-full text-sm font-semibold`}
+      <Input inputSize="sm" value={state.name ?? ""} onChange={(event) => dispatch({ type: "SET_META", key: "name", value: event.target.value })}
+        placeholder="Akış adı" aria-label="Akış adı" className="w-full text-sm font-semibold"
       />
       <ToggleRow title="Tekrar başlatma" checked={state.allowMultipleRuns} disabled={locked} dimmed={locked}
         description={locked ? "Kişisel süreli adım varken kullanılamaz." : state.allowMultipleRuns ? "Aynı kişi akışı tekrar başlatabilir; adımlarda kişisel süre kullanılamaz." : "Aynı kişi akışı birden fazla kez başlatabilsin."}
@@ -780,7 +779,7 @@ function PeersNote({ others, fieldId }) {
   const doing = typing ? "bu soruyu şu an yazıyor." : `${suffixDa(people[people.length - 1].name)} bu soruda.`;
 
   return (
-    <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-white/10 bg-white/3 px-2.5 py-2 text-2xs leading-4 text-neutral-300">
+    <div className="mx-4 mt-4 flex items-start gap-2 rounded-lg border border-ink/10 bg-ink/3 px-2.5 py-2 text-2xs leading-4 text-neutral-300">
       <span className="mt-1 size-2 shrink-0 rounded-full" style={{ backgroundColor: colorOf((typing ?? people[0]).userId) }} />
       <span><span className="font-semibold text-neutral-100">{names}</span> {doing} Aynı metni aynı anda yazarsanız son yazılan kalır.</span>
     </div>

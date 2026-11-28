@@ -4,19 +4,31 @@ import { createContext, useContext, useEffect } from "react";
 
 const BrandSlots = createContext(null);
 
-export function BrandProvider({ brandKey, scopeClass = "", slots, children }) {
+export function BrandProvider({ attributes, theme = null, slots, children }) {
   useEffect(() => {
     const root = document.body;
-    const classes = scopeClass.split(" ").filter(Boolean);
-    root.dataset.brand = brandKey;
-    root.classList.add(...classes);
+    const marks = Object.entries(attributes);
+    for (const [name, value] of marks) root.setAttribute(name, value);
+    // Popups mount on the body, so they take the brand's fixed theme from there too
+    if (theme) root.dataset.theme = theme;
     return () => {
-      delete root.dataset.brand;
-      root.classList.remove(...classes);
+      for (const [name] of marks) root.removeAttribute(name);
+      if (theme) delete root.dataset.theme;
     };
-  }, [brandKey, scopeClass]);
+  }, [attributes, theme]);
 
   return <BrandSlots.Provider value={slots}>{children}</BrandSlots.Provider>;
+}
+
+export function FixedTheme({ theme, children }) {
+  useEffect(() => {
+    document.body.dataset.theme = theme;
+    return () => {
+      delete document.body.dataset.theme;
+    };
+  }, [theme]);
+
+  return <div data-theme={theme}>{children}</div>;
 }
 
 export function BrandSlot({ name, fallback = null }) {

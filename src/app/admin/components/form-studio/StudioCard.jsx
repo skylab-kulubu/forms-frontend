@@ -1,14 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
-import { Timer, Upload, UserRound, File as FileIcon } from "lucide-react";
+import { Send, Timer, UserRound } from "lucide-react";
+import { Button, ControlSizeProvider, FileUpload } from "@skylab-kulubu/skylcn-ui";
 import { REGISTRY } from "@/app/components/form-registry";
 import { FormDisplayerHeader } from "@/app/components/form-displayer/components/FormDisplayerComponents";
 import TaskBlock from "@/app/components/form-displayer/components/TaskBlock";
 import { durationText } from "@/lib/form-timing";
 import { accountFileRules } from "@/lib/guest-uploads";
-import { QuestionHint, QuestionNumber } from "@/app/components/form-components/QuestionParts";
-import { RichText } from "@/app/components/rich-text/RichText";
+import { QuestionField, questionLabel } from "@/app/components/form-components/QuestionParts";
 import { questionNumbers } from "./studio-schema";
 import { COLLAPSE_EASING, COLLAPSE_MS } from "./studio-motion";
 import BrandPaper from "@/brands/BrandPaper";
@@ -18,7 +18,7 @@ export const CARD_WIDTH = { desktop: 672, phone: 358 };
 export function CardShell({ phone = false, active = false, brand = null, className = "", ref, children }) {
   return (
     <BrandPaper brand={brand}>
-      <div ref={ref} data-slot="form-card" data-phone={phone || undefined} className={`studio-card flex w-full flex-col rounded-3xl border text-neutral-200 shadow-xl shadow-black/30 ${active ? "border-white/15" : "border-white/10"} ${className}`}>
+      <div ref={ref} data-slot="form-card" data-phone={phone || undefined} className={`studio-card flex w-full flex-col rounded-3xl border text-neutral-200 shadow-paper ${active ? "border-ink/15" : "border-ink/10"} ${className}`}>
         <div className={`flex flex-1 flex-col gap-6 ${phone ? "p-6" : "p-6 sm:p-10"}`}>{children}</div>
       </div>
     </BrandPaper>
@@ -51,7 +51,7 @@ export function StepBar({ flowName, stage, total, fill = 0, timeLimitMinutes = n
               <span key={index} className="relative h-1 flex-1 overflow-hidden rounded-full bg-skylab-500/25">
                 <span className="absolute inset-y-0 left-0 rounded-full bg-skylab-500 transition-[width] duration-500" style={{ width: `${fill}%` }} />
               </span>
-            ) : <span key={index} className="h-1 flex-1 rounded-full bg-white/8" />
+            ) : <span key={index} className="h-1 flex-1 rounded-full bg-ink/8" />
         ))}
       </div>
     </div>
@@ -60,7 +60,7 @@ export function StepBar({ flowName, stage, total, fill = 0, timeLimitMinutes = n
 
 export function CardFooter({ phone = false, userName, onSubmit, submitLabel = "Gönder", bare = false }) {
   return (
-    <div className="mt-auto border-t border-white/5 px-2 pt-6 md:px-4">
+    <div className="mt-auto border-t border-ink/5 px-2 pt-6 md:px-4">
       <div className={`flex gap-4 ${phone ? "flex-col items-stretch" : "flex-col items-stretch sm:flex-row sm:items-center sm:justify-between sm:gap-6"}`}>
         {bare ? null : (
           <p className={`flex min-w-0 items-center gap-1.5 text-2xs text-neutral-500 ${phone ? "order-2" : "order-2 sm:order-1"}`}>
@@ -68,11 +68,11 @@ export function CardFooter({ phone = false, userName, onSubmit, submitLabel = "G
             <span className="truncate"><span className="text-neutral-300">{userName || "Başvuran"}</span> olarak yanıtlıyorsunuz</span>
           </p>
         )}
-        <button type="button" data-slot="submit" onClick={onSubmit} onPointerDown={(event) => event.stopPropagation()}
-          className={`relative inline-flex min-w-30 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-[1.5px] border-skylab-300/50 bg-skylab-400/40 px-8 py-3 text-sm font-semibold transition-all hover:bg-pink-200/60 ${phone ? "order-1" : "order-1 sm:order-2 sm:ml-auto sm:shrink-0"}`}
+        <Button data-slot="submit" variant="solid" size="lg" onClick={onSubmit} onPointerDown={(event) => event.stopPropagation()} hoverIcon={Send}
+          className={`min-w-30 ${phone ? "order-1" : "order-1 sm:order-2 sm:ml-auto sm:shrink-0"}`}
         >
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -83,89 +83,72 @@ export function DeliverablesHeader({ phone = false }) {
     <div className={`flex flex-col ${phone ? "p-2" : "p-2 md:p-4"}`}>
       <div className="flex items-center gap-3">
         <p className="min-w-0 max-w-[70%] text-lg font-medium text-neutral-100">Teslim</p>
-        <div className="h-px flex-1 bg-white/10" />
+        <div className="h-px flex-1 bg-ink/10" />
       </div>
       <p className="mt-1 text-xs text-neutral-400">Görevi bitirdiğinizde aşağıdaki soruları doldurun.</p>
     </div>
   );
 }
 
-export function MockFileField({ field, number, value, missing, onChange }) {
+// Fill mode tries the question without uploading: a picked file only lends its name and size to the row
+export function MockFileField({ field, number, value, missing, interactive = false, onChange }) {
   const props = field.props ?? {};
   const rules = accountFileRules(props.acceptedFiles, props.maxSize);
-  const has = Boolean(value);
+  const [size, setSize] = useState(0);
+  const files = value ? [{ id: "answer", name: value, size, status: "ready" }] : [];
 
   return (
-    <div className="mx-auto w-full max-w-2xl rounded-xl">
-      <div className="flex flex-col p-2 md:p-4">
-        <div className="flex gap-3">
-          <QuestionNumber number={number} missing={missing} />
-          <div className="flex flex-col">
-            <p className="text-sm font-medium text-neutral-100">
-              {props.question ? <RichText text={props.question} /> : <span className="font-normal italic text-neutral-500">Bu soru için metin yok</span>}
-              {props.required ? <span className="ml-1 text-red-200/70">*</span> : null}
-            </p>
-            {props.description ? <RichText as="p" text={props.description} className="my-1 text-xs text-neutral-400" /> : null}
-          </div>
-        </div>
-        <button type="button" onClick={() => onChange(has ? null : "ornek-dosya.pdf")}
-          className={`relative mt-3 flex h-16 w-full items-center overflow-hidden rounded-lg border px-4 py-3 text-left transition-colors ${
-            has ? "border-solid border-white/10 bg-neutral-900/60 hover:bg-neutral-900/80"
-              : missing ? "border-dashed border-red-400/60 bg-red-900/20"
-                : "border-dashed border-white/10 bg-neutral-900/40 hover:bg-neutral-900/60"
-          }`}
-        >
-          <span className="flex w-full items-center gap-4">
-            <span className={`flex size-10 shrink-0 items-center justify-center rounded-sm ${has ? "bg-white/10 text-neutral-300" : "bg-white/5 text-neutral-400"}`}>
-              {has ? <FileIcon size={18} /> : <Upload size={18} />}
-            </span>
-            <span className="flex flex-col">
-              <span className="text-sm font-medium text-neutral-200">{has ? value : "Dosya yükle veya sürükle"}</span>
-              <span className="mt-0.5 text-2xs font-medium uppercase tracking-wide text-neutral-500">
-                {has ? "Doldur modunda dosya yüklenmez · kaldırmak için tıkla" : `${rules.label || "PDF, JPG, PNG, DOCX"} • MAKS ${Math.round(rules.maxBytes / 1024 / 1024)}MB`}
-              </span>
-            </span>
-          </span>
-        </button>
-        <QuestionHint required={Boolean(props.required)} missing={missing} className="mt-2" />
-      </div>
-    </div>
+    <QuestionField question={props.question} questionNumber={number} description={props.description} required={Boolean(props.required)} missing={missing}
+      hint={interactive ? `${props.required ? "Zorunlu alan · " : ""}Doldur modunda dosya sunucuya gönderilmez` : undefined}
+    >
+      <FileUpload files={files} onRemove={() => onChange(null)}
+        onFiles={(picked) => {
+          setSize(picked[0]?.size ?? 0);
+          onChange(picked[0]?.name ?? null);
+        }}
+        accept={rules.accept || undefined} rules={`${rules.label || "PDF, JPG, PNG, DOCX"} • MAKS ${Math.round(rules.maxBytes / 1024 / 1024)}MB`}
+        invalid={missing && !value} variant="compact" aria-label={questionLabel(props.question)}
+      />
+    </QuestionField>
   );
 }
 
 export function DisplayFields({ fields, values = null, missing = [], interactive = false, eventLinked = false, onChange }) {
   const numbers = questionNumbers(fields);
 
+  // The respondent page sets its controls to lg, so the canvas does too
   return (
-    <div className="flex flex-1 flex-col">
-      {fields.map((field, index) => {
-        const Display = REGISTRY[field.type]?.Display;
-        if (!Display) return null;
-        const isSeparator = field.type === "separator";
-        const isLast = index === fields.length - 1;
-        const isMissing = missing.includes(field.id);
-        const shared = {
-          ...field.props,
-          questionNumber: isSeparator ? null : numbers.get(field.id),
-          missing: isMissing,
-          disableAutoFill: !interactive || eventLinked,
-        };
+    <ControlSizeProvider size="lg">
+      <div className="flex flex-1 flex-col">
+        {fields.map((field, index) => {
+          const Display = REGISTRY[field.type]?.Display;
+          if (!Display) return null;
+          const isSeparator = field.type === "separator";
+          const isLast = index === fields.length - 1;
+          const isMissing = missing.includes(field.id);
+          const shared = {
+            ...field.props,
+            questionNumber: isSeparator ? null : numbers.get(field.id),
+            missing: isMissing,
+            disableAutoFill: !interactive || eventLinked,
+          };
 
-        return (
-          <div key={field.id} data-fill-id={field.id} className={`relative ${isLast || isSeparator ? "" : "border-b border-white/5 pb-6"}`}>
-            {field.type === "file" ? (
-              <MockFileField field={field} number={numbers.get(field.id)} value={values?.[field.id]} missing={isMissing}
-                onChange={(value) => interactive && onChange?.(field.id, value)}
-              />
-            ) : interactive ? (
-              <Display {...shared} value={values?.[field.id]} onChange={(event) => onChange?.(field.id, event.target.value)} />
-            ) : (
-              <Display {...shared} />
-            )}
-          </div>
-        );
-      })}
-    </div>
+          return (
+            <div key={field.id} data-fill-id={field.id} className={`relative ${isLast || isSeparator ? "" : "border-b border-ink/5 pb-6"}`}>
+              {field.type === "file" ? (
+                <MockFileField field={field} number={numbers.get(field.id)} value={values?.[field.id]} missing={isMissing} interactive={interactive}
+                  onChange={(value) => interactive && onChange?.(field.id, value)}
+                />
+              ) : interactive ? (
+                <Display {...shared} value={values?.[field.id]} onChange={(event) => onChange?.(field.id, event.target.value)} />
+              ) : (
+                <Display {...shared} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </ControlSizeProvider>
   );
 }
 
@@ -217,18 +200,18 @@ export function StaticCard({ form, phone = false, active = false, stepInfo = nul
           <DisplayFields fields={shown} />
         </div>
       ) : (
-        <p className="flex min-h-24 items-center justify-center rounded-xl border border-dashed border-white/10 text-sm text-neutral-500">Bu formda henüz soru yok.</p>
+        <p className="flex min-h-24 items-center justify-center rounded-xl border border-dashed border-ink/10 text-sm text-neutral-500">Bu formda henüz soru yok.</p>
       )}
       {hidden > 0 ? (
         <div className="flex items-center gap-3 px-2 md:px-4">
-          <span className="h-px flex-1 bg-white/10" />
+          <span className="h-px flex-1 bg-ink/10" />
           <span className="text-sm text-neutral-400">{hidden} soru daha</span>
-          <span className="h-px flex-1 bg-white/10" />
+          <span className="h-px flex-1 bg-ink/10" />
         </div>
       ) : null}
-      <div className="mt-auto border-t border-white/5 px-2 pt-6 md:px-4">
-        <div className="flex justify-end">
-          <span data-slot="submit" className="inline-flex min-w-30 items-center justify-center rounded-xl border-[1.5px] border-skylab-300/50 bg-skylab-400/40 px-8 py-3 text-sm font-semibold">Gönder</span>
+      <div className="mt-auto border-t border-ink/5 px-2 pt-6 md:px-4">
+        <div inert className="flex justify-end">
+          <Button data-slot="submit" variant="solid" size="lg" className="min-w-30">Gönder</Button>
         </div>
       </div>
     </CardShell>

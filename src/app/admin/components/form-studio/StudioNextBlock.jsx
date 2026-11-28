@@ -2,7 +2,8 @@
 
 import { Fragment, useRef, useState } from "react";
 import { ArrowRight, Map as MapIcon } from "lucide-react";
-import { MenuPill, actionClass } from "@/app/admin/components/utils/SidePanel";
+import { Button, IconButton } from "@skylab-kulubu/skylcn-ui";
+import { MenuPill } from "@/app/admin/components/utils/SidePanel";
 import { groupTransitions, triggersForNode } from "../workflow-editor/workflow-graph";
 import { END_TARGET, NEW_TARGET, TRIGGER_LABEL, answerText, sharedQuestion, targetOptions, triggerStyle } from "./studio-flow";
 
@@ -10,7 +11,7 @@ export function Heading({ children, action = null }) {
   return (
     <div className="mb-1 flex min-h-7 items-center gap-2">
       <span className="text-2xs font-medium text-neutral-500">{children}</span>
-      <span className="h-px flex-1 bg-white/5" />
+      <span className="h-px flex-1 bg-ink/5" />
       {action}
     </div>
   );
@@ -18,7 +19,7 @@ export function Heading({ children, action = null }) {
 
 export function StepNumber({ stage }) {
   if (stage == null) return null;
-  return <span className="grid size-4 shrink-0 place-items-center rounded border border-white/10 bg-white/5 text-4xs font-semibold text-neutral-400">{stage}</span>;
+  return <span className="grid size-4 shrink-0 place-items-center rounded border border-ink/10 bg-ink/5 text-4xs font-semibold text-neutral-400">{stage}</span>;
 }
 
 const routeKey = (route) => route.localId ?? `${route.targetNodeKey}-${route.priority}`;
@@ -92,7 +93,7 @@ export function IncomingNote({ node, incoming, renderStep }) {
   const sources = incoming.filter((transition, index) => incoming.findIndex((item) => item.sourceNodeKey === transition.sourceNodeKey && item.trigger === transition.trigger) === index);
 
   return (
-    <p className="mt-1 border-t border-white/5 pt-2.5 text-2xs leading-relaxed text-neutral-500">
+    <p className="mt-1 border-t border-ink/5 pt-2.5 text-2xs leading-relaxed text-neutral-500">
       {sources.length === 0 ? "Bu adıma başlangıçtan ulaşan bir yol yok." : (
         <>
           Bu adıma{" "}
@@ -110,7 +111,7 @@ export function IncomingNote({ node, incoming, renderStep }) {
   );
 }
 
-const STEP_LINK = "text-neutral-300 underline decoration-white/20 underline-offset-2 transition-colors hover:text-neutral-100";
+const STEP_LINK = "text-neutral-300 underline decoration-ink/20 underline-offset-2 transition-colors hover:text-neutral-100";
 
 export function FlowNextBlock({ node, nodes, transitions, stageOf, conditionOf, onRoute, onRetarget, onActivate, onEditRoutes, onAddStep }) {
   const anchorRefs = useRef({});
@@ -135,16 +136,12 @@ export function FlowNextBlock({ node, nodes, transitions, stageOf, conditionOf, 
     return (
       <div className="-ml-2 flex min-w-0 items-start justify-between gap-0.5">
         <span ref={(element) => { if (!conditional) anchorRefs.current[trigger] = element; }} className="inline-flex min-w-0">
-          <MenuPill quiet dim={!target} value={target ? target.nodeKey : END_TARGET} leading={target ? <StepNumber stage={stageOf(target.nodeKey)} /> : null}
+          <MenuPill quiet label={`${TRIGGER_LABEL[trigger]} gidilecek adım`} dim={!target} value={target ? target.nodeKey : END_TARGET} leading={target ? <StepNumber stage={stageOf(target.nodeKey)} /> : null}
             options={targetOptions(node.nodeKey, nodes, transitions, { allowNew: !conditional })} onSelect={select}
           />
         </span>
         {target ? (
-          <button type="button" title="Adıma git" aria-label={`${target.formTitle} adımına git`} onClick={() => onActivate(target.formId)}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-white/5 hover:text-neutral-100"
-          >
-            <ArrowRight size={12} />
-          </button>
+          <IconButton variant="ghost" size="icon-sm" icon={ArrowRight} label={`${target.formTitle} adımına git`} title="Adıma git" onClick={() => onActivate(target.formId)} />
         ) : null}
       </div>
     );
@@ -152,18 +149,11 @@ export function FlowNextBlock({ node, nodes, transitions, stageOf, conditionOf, 
 
   return (
     <div className="px-4">
-      <Heading action={(
-        <button type="button" onClick={onEditRoutes}
-          className="-mr-2 rounded-md px-2 py-1 text-2xs text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-100"
-        >
-          Yönlendirmeleri düzenle
-        </button>
-      )}
-      >
+      <Heading action={<Button variant="ghost" size="sm" onClick={onEditRoutes} className="-mr-2.5">Yönlendirmeleri düzenle</Button>}>
         Bu adımdan sonra
       </Heading>
 
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         {triggersForNode(node, transitions).map((trigger) => (
           <RouteGroup key={trigger} trigger={trigger} routes={routes(trigger)} conditionOf={conditionOf} renderTarget={renderTarget} />
         ))}
@@ -187,16 +177,15 @@ export function SingleNextBlock({ reviewed, disabledReason = null, onStartFlow }
       <p className="mt-1 text-2xs leading-relaxed text-neutral-500">
         Form tek başına. {disabledReason ?? `${reviewed ? "Onaylanınca" : "Gönderilince"} başka bir form açılsın istersen akış başlat. Sonraki adımı ekleyene kadar form değişmez.`}
       </p>
-      <button type="button" disabled={Boolean(disabledReason) || busy}
+      <Button size="sm" disabled={Boolean(disabledReason)} pending={busy} className="mt-3"
         onClick={async () => {
           setBusy(true);
           try { await onStartFlow(); } finally { setBusy(false); }
         }}
-        className={`${actionClass()} mt-3 w-fit`}
       >
-        <MapIcon size={13} className="opacity-70" />
+        <MapIcon className="size-3.5 opacity-70" />
         Akış başlat
-      </button>
+      </Button>
     </div>
   );
 }

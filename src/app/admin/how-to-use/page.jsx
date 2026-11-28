@@ -10,6 +10,7 @@ import {
   Archive, Filter, GitBranch, CheckCircle, XCircle,
   CircleDot, MessageSquare, ArrowRightLeft, Save, UserRound,
 } from "lucide-react";
+import { Notice, PageHeader } from "@skylab-kulubu/skylcn-ui";
 import {
   DemoFormCreate, DemoDragDrop, DemoConditional, DemoSettings,
   DemoFormLink, DemoCollaboration, DemoResponses, DemoApproval,
@@ -47,21 +48,11 @@ const componentTypes = [
 ];
 
 function Tip({ children }) {
-  return (
-    <div className="flex gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/80">
-      <span className="shrink-0 text-amber-400">!</span>
-      <span>{children}</span>
-    </div>
-  );
+  return <Notice tone="warning">{children}</Notice>;
 }
 
 function Warning({ children }) {
-  return (
-    <div className="flex gap-2 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-xs text-red-200/80">
-      <span className="shrink-0 text-red-400">!</span>
-      <span>{children}</span>
-    </div>
-  );
+  return <Notice tone="danger">{children}</Notice>;
 }
 
 function BulletList({ items }) {
@@ -83,7 +74,7 @@ function SectionHeader({ icon: Icon, title }) {
       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-skylab-500/10 border border-skylab-400/20">
         <Icon className="h-4 w-4 text-skylab-400" strokeWidth={1.75} />
       </div>
-      <h2 className="text-base font-semibold text-neutral-100">{title}</h2>
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
     </div>
   );
 }
@@ -98,7 +89,7 @@ function SectionBlock({ id, icon, title, children, demo }) {
         </div>
         {demo && (
           <div className="w-full lg:w-72 shrink-0 flex items-start">
-            <div className="sticky top-6 w-full rounded-xl border border-white/5 bg-white/3 p-4 overflow-hidden">
+            <div className="sticky top-6 w-full rounded-xl border border-ink/5 bg-ink/3 p-4 overflow-hidden">
               {demo}
             </div>
           </div>
@@ -159,14 +150,14 @@ export default function HowToUsePage() {
           <div className="flex gap-10">
             <motion.nav initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.05 }} className="hidden lg:block w-40 shrink-0">
               <div className="sticky top-6 space-y-0.5">
-                <p className="mb-2 text-3xs font-semibold text-neutral-600 tracking-[0.18em] uppercase">İçindekiler</p>
+                <p className="mb-2 text-3xs font-semibold text-subtle-foreground tracking-[0.18em] uppercase">İçindekiler</p>
                 {sections.map((s, i) => (
-                  <button key={s.id} onClick={() => scrollToSection(s.id)}
-                    className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-2xs transition-colors ${
-                      activeSection === s.id ? "text-skylab-300 font-medium" : "text-neutral-600 hover:text-neutral-400"
+                  <button key={s.id} type="button" onClick={() => scrollToSection(s.id)} aria-current={activeSection === s.id ? "location" : undefined}
+                    className={`flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-2xs outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring ${
+                      activeSection === s.id ? "text-skylab-300 font-medium" : "text-subtle-foreground hover:text-secondary-foreground"
                     }`}
                   >
-                    <span className="text-3xs text-neutral-700 w-3 text-right tabular-nums">{i + 1}</span>
+                    <span className="text-3xs text-faint-foreground w-3 text-right tabular-nums">{i + 1}</span>
                     <span>{s.label}</span>
                   </button>
                 ))}
@@ -174,10 +165,7 @@ export default function HowToUsePage() {
             </motion.nav>
 
             <div className="flex-1 min-w-0">
-          <div className="mb-8">
-            <h1 className="text-xl font-semibold text-neutral-100">Nasıl Kullanılır</h1>
-            <p className="mt-1 text-sm text-neutral-500">Platform özellikleri ve kullanım rehberi</p>
-          </div>
+          <PageHeader title="Nasıl Kullanılır" description="Platform özellikleri ve kullanım rehberi" className="mb-8" />
 
           <div className="space-y-10">
 
@@ -192,7 +180,7 @@ export default function HowToUsePage() {
               ]} />
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 2 - Form Düzenleme */}
             <SectionBlock id="form-duzenleme" icon={GripVertical} title="Form Düzenleme" demo={<DemoDragDrop />}>
@@ -207,7 +195,7 @@ export default function HowToUsePage() {
               <Tip>Sağ üstte bulunan göz butonuna basarak formunuzun önizlemesini görebilirsiniz.</Tip>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 3 - Bileşen Türleri */}
             <section id="bilesen-turleri" className="scroll-mt-6">
@@ -215,7 +203,7 @@ export default function HowToUsePage() {
               <p className="text-sm text-neutral-400 mb-4">Form düzenleyicisinde kullanabileceğiniz <strong className="text-neutral-200">12 farklı bileşen türü</strong>:</p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {componentTypes.map((comp) => (
-                  <div key={comp.name} className="flex items-center gap-3 rounded-lg border border-white/5 bg-white/3 px-3 py-2.5">
+                  <div key={comp.name} className="flex items-center gap-3 rounded-lg border border-ink/5 bg-ink/3 px-3 py-2.5">
                     <comp.icon className="h-4 w-4 text-skylab-400 shrink-0" strokeWidth={1.75} />
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-neutral-200">{comp.name}</p>
@@ -237,7 +225,7 @@ export default function HowToUsePage() {
               </div>
             </section>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 4 - Koşullama */}
             <SectionBlock id="kosullama" icon={GitBranch} title="Koşullama (Koşullu Sorular)" demo={<DemoConditional />}>
@@ -264,7 +252,7 @@ export default function HowToUsePage() {
               <Tip>İlk soruya koşul eklenemez çünkü bağımlı olacağı önceki bir soru yoktur. Ayıraç bileşenleri koşul kaynağı olarak seçilemez.</Tip>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 5 - Form Ayarları */}
             <SectionBlock id="form-ayarlari" icon={Settings} title="Form Ayarları" demo={<DemoSettings />}>
@@ -292,7 +280,7 @@ export default function HowToUsePage() {
               <Warning>Anonim yanıtları açmak birden fazla ayarı etkiler. Bağlı form kaldırılır ve manuel inceleme devre dışı kalır.</Warning>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 6 - Form Bağlama */}
             <SectionBlock id="form-baglama" icon={ArrowRightLeft} title="Form Bağlama" demo={<DemoFormLink />}>
@@ -315,7 +303,7 @@ export default function HowToUsePage() {
               <Warning>İki formun da sahibi olmanız gerekir. Anonim yanıtlar açıkken form bağlama kullanılamaz.</Warning>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 7 - Editör ve İşbirliği */}
             <SectionBlock id="editor-isbirligi" icon={UserPlus} title="Editör ve İşbirliği" demo={<DemoCollaboration />}>
@@ -343,7 +331,7 @@ export default function HowToUsePage() {
               ]} />
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 8 - Yanıtları Görüntüleme */}
             <SectionBlock id="yanitlari-goruntuleme" icon={MessageSquare} title="Yanıtları Görüntüleme" demo={<DemoResponses />}>
@@ -356,7 +344,7 @@ export default function HowToUsePage() {
               ]} />
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 9 - Yanıt Onaylama */}
             <SectionBlock id="yanit-onaylama" icon={CheckCircle} title="Yanıt Onaylama / Reddetme" demo={<DemoApproval />}>
@@ -384,7 +372,7 @@ export default function HowToUsePage() {
               <Tip>Bağlı form varsa, onaylanan yanıtın kullanıcısı otomatik olarak bağlı forma yönlendirilir.</Tip>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 10 - Arşivleme */}
             <SectionBlock id="arsivleme" icon={Archive} title="Arşivleme" demo={<DemoArchive />}>
@@ -397,7 +385,7 @@ export default function HowToUsePage() {
               <Tip>Çoklu yanıt açıksa arşivleme kullanıcının tekrar cevap verebilmesini sağlar.</Tip>
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 11 - Filtreleme */}
             <SectionBlock id="filtreleme" icon={Filter} title="Formları Filtreleme" demo={<DemoFilter />}>
@@ -426,7 +414,7 @@ export default function HowToUsePage() {
               ]} />
             </SectionBlock>
 
-            <div className="h-px bg-white/5" />
+            <div className="h-px bg-ink/5" />
 
             {/* 12 - Taslak ve Otomatik Kayıt */}
             <SectionBlock id="taslaklar" icon={Save} title="Taslak ve Otomatik Kayıt">

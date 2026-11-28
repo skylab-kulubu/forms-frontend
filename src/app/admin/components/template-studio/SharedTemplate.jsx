@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, CircleGauge, CopyPlus, LayoutTemplate, Timer } from "lucide-react";
+import { CircleAlert, CopyPlus, LayoutTemplate, Timer } from "lucide-react";
+import { Button } from "@skylab-kulubu/skylcn-ui";
 import { useCloneGroupMutation } from "@/lib/hooks/useGroupShare";
 import Popover from "@/app/components/utils/Popover";
 import Avatar from "@/app/components/utils/Avatar";
 import { PANEL_SECTION, PANEL_STACK, SectionHeader } from "@/app/admin/components/utils/SidePanel";
 import { CARD_WIDTH, CardShell, DisplayFields } from "../form-studio/StudioCard";
-
-const PRIMARY = "flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-skylab-400/40 bg-skylab-500/15 px-3 text-xs font-semibold text-skylab-300 transition-colors hover:bg-skylab-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-skylab-400/40 disabled:opacity-60";
 
 const formatName = (raw) => {
   if (!raw) return "";
@@ -59,7 +58,7 @@ export default function SharedTemplate({ group, token }) {
     <div className="relative flex h-[calc(100dvh-3.5rem)] min-h-0 flex-col overflow-y-auto scrollbar lg:flex-row lg:overflow-hidden">
       <main className="relative order-2 min-w-0 flex-1 lg:order-1 lg:flex-[1_1_784px] lg:py-2">
         <div className="relative h-full overflow-hidden rounded-xl">
-          <div className="studio-fade h-full overflow-x-hidden bg-[radial-gradient(rgba(255,255,255,0.05)_1px,transparent_1px)] bg-size-[22px_22px] bg-local [scrollbar-gutter:stable] scrollbar lg:overflow-y-auto">
+          <div className="studio-fade h-full overflow-x-hidden bg-[radial-gradient(rgb(var(--forms-ink-rgb)/0.05)_1px,transparent_1px)] bg-size-[22px_22px] bg-local [scrollbar-gutter:stable] scrollbar lg:overflow-y-auto">
             <div className="relative mx-auto flex w-full flex-col px-3 pb-12 pt-4 sm:px-14 sm:pt-10" style={{ maxWidth: CARD_WIDTH.desktop + 112 }}>
               <div className="mb-2 flex items-center gap-1.5 px-1 text-2xs font-medium text-neutral-400">
                 <LayoutTemplate size={12} className="shrink-0 text-neutral-500" />
@@ -97,10 +96,10 @@ export default function SharedTemplate({ group, token }) {
             <section className={PANEL_SECTION}>
               <SectionHeader title="Kendi şablonlarına ekle" description="Bir kopyası hesabına eklenir ve düzenlemek için açılır. Paylaşanın şablonu değişmez." />
               <Popover open={isError} error={error} variant="error" align="bottom-right">
-                <button type="button" onClick={handleClone} disabled={isPending || isSuccess} className={PRIMARY}>
-                  {isPending ? <CircleGauge size={14} className="animate-spin" /> : isError ? <CircleAlert size={14} /> : <CopyPlus size={14} />}
+                <Button variant="primary" size="lg" onClick={handleClone} disabled={isSuccess} pending={isPending} className="w-full">
+                  {isError ? <CircleAlert className="size-3.5" /> : <CopyPlus className="size-3.5" />}
                   {isPending ? "Ekleniyor..." : isError ? "Hata oluştu" : isSuccess ? "Eklendi" : "Kendime ekle"}
-                </button>
+                </Button>
               </Popover>
               <p className="flex items-center gap-1.5 text-2xs text-neutral-500">
                 <Timer size={12} className="shrink-0" />

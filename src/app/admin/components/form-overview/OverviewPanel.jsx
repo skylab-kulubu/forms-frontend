@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Link2, ListChecks, Share2 } from "lucide-react";
+import { Link2, ListChecks, Share2 } from "lucide-react";
+import { Button, CopyButton, ProportionBar, SegmentedControl, Skeleton } from "@skylab-kulubu/skylcn-ui";
 import Avatar from "@/app/components/utils/Avatar";
 import { PANEL_SECTION, PANEL_STACK, PanelButton, SectionHeader } from "@/app/admin/components/utils/SidePanel";
 import { RoleBadge, formatUpdatedAt } from "@/app/admin/components/ListItem";
@@ -11,35 +12,18 @@ import { effectiveFormSettings } from "@/lib/form-settings";
 import { currentTime, formatShortDate, shortDuration, spanText } from "@/lib/form-timing";
 import { publicShortUrl } from "@/lib/short-url";
 import { useShortLinkQuery } from "@/lib/hooks/useShortLink";
-import { ChannelsTable, LifeBars, SourceBreakdownBar, TrendBadge, WindowBars, formatDuration } from "./components/FormMetrics";
+import { ChannelsTable, LifeBars, TrendBadge, WindowBars, formatDuration } from "./components/FormMetrics";
 import { formatPersonName } from "../form-responses/response-data";
 import { decisionRows, lifeSeries } from "./overview-stats";
 import { KV } from "../form-room/RoomParts";
 
-
-function Shimmer({ className = "" }) {
-  return <span aria-hidden="true" className={`shimmer block rounded-md ${className}`} />;
-}
-
-function Segmented({ options, value, onChange }) {
-  return (
-    <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-white/10 bg-white/5 p-0.5">
-      {options.map(([key, label]) => (
-        <button key={key} type="button" onClick={() => onChange(key)} aria-pressed={value === key}
-          className={`rounded px-2 py-1.5 text-3xs transition sm:py-0.5 ${value === key ? "bg-white/10 text-neutral-200" : "text-neutral-500 hover:text-neutral-300"}`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
+const segmentsOf = (options) => options.map(([value, label]) => ({ value, label }));
 
 function Hairline({ children, right = null }) {
   return (
     <div className="flex items-center gap-2">
       <span className="shrink-0 text-2xs font-medium text-neutral-500">{children}</span>
-      <span className="h-px flex-1 bg-white/5" />
+      <span className="h-px flex-1 bg-ink/5" />
       {right}
     </div>
   );
@@ -49,9 +33,9 @@ function ResponseCounts({ metrics, reviewed, inFlow, canReview, onReview }) {
   if (!metrics) {
     return (
       <section className={PANEL_SECTION}>
-        <Shimmer className="h-8 w-24" />
-        <Shimmer className="h-1.5 w-full rounded-full" />
-        <div className="space-y-2">{[0, 1, 2].map((index) => <Shimmer key={index} className="h-5 w-full" />)}</div>
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-1.5 w-full rounded-full" />
+        <div className="space-y-2">{[0, 1, 2].map((index) => <Skeleton key={index} className="h-5 w-full" />)}</div>
       </section>
     );
   }
@@ -68,12 +52,12 @@ function ResponseCounts({ metrics, reviewed, inFlow, canReview, onReview }) {
       </div>
       {reviewed ? (
         <div>
-          <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-white/5">
+          <div className="flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full bg-ink/5">
             {rows.map(([kind, count]) => (count && total ? (
               <span key={kind} className={`h-full ${ROW_STATUS[kind].dot.split(" ")[0]}`} style={{ width: `${(count / total) * 100}%` }} />
             ) : null))}
           </div>
-          <div className="mt-2 divide-y divide-white/5">
+          <div className="mt-2 divide-y divide-ink/5">
             {rows.map(([kind, count]) => (
               <div key={kind} className="flex items-center gap-2 py-2 text-xs">
                 <span className={`size-1.5 shrink-0 rounded-full ${ROW_STATUS[kind].dot}`} />
@@ -117,10 +101,10 @@ function TrendSection({ metrics }) {
     <section className={PANEL_SECTION}>
       <div className="flex items-center justify-between gap-3">
         <p className="font-semibold text-neutral-100">Cevap trendi</p>
-        <Segmented options={TREND_RANGES.filter(([key]) => key !== "life" || life)} value={mode} onChange={setPicked} />
+        <SegmentedControl size="sm" aria-label="Aralık" options={segmentsOf(TREND_RANGES.filter(([key]) => key !== "life" || life))} value={mode} onValueChange={setPicked} />
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-[1.625rem] font-semibold leading-none tabular-nums text-neutral-50">{count}</span>
+        <span className="text-2xl font-semibold leading-none tabular-nums text-neutral-50">{count}</span>
         <span className="text-2xs text-neutral-400">{range}</span>
         {whole ? null : <span className="ml-auto"><TrendBadge value={daily ? metrics.dailyTrendPercentage : metrics.hourlyTrendPercentage} /></span>}
       </div>
@@ -138,14 +122,14 @@ function ReviewSection({ review, team = [], onOpenResponse }) {
   return (
     <section className={PANEL_SECTION}>
       <SectionHeader title="İnceleme" description={review.decidedCount ? `${review.decidedCount} karar üzerinden.` : "Henüz karar verilmedi."} />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Karara kadar geçen süre" hint="Gönderimden onaya ya da redde, medyan">
           <span className="tabular-nums">{review.medianDecisionSeconds != null ? spanText(review.medianDecisionSeconds * 1000) : "--"}</span>
         </KV>
         <KV label="En eski bekleyen" hint={oldest ? formatShortDate(oldest.submittedAt) : null}>
           {oldest ? (
             <button type="button" onClick={() => onOpenResponse?.(oldest.responseId)}
-              className="tabular-nums text-amber-200/90 underline decoration-white/20 underline-offset-2 transition-colors hover:text-amber-100"
+              className="tabular-nums text-amber-200/90 underline decoration-ink/20 underline-offset-2 transition-colors hover:text-amber-100"
             >
               {spanText(waited)} önce geldi
             </button>
@@ -173,19 +157,10 @@ function ReviewSection({ review, team = [], onOpenResponse }) {
 
 function ShareSection({ formId, metrics, stepForm, canShare, onShare, reviewed = false }) {
   const { data: link } = useShortLinkQuery(formId);
-  const [copied, setCopied] = useState(false);
   const [channelView, setChannelView] = useState("clicks");
   const decided = reviewed && (metrics?.channels ?? []).some((channel) => (channel.approved ?? 0) + (channel.declined ?? 0) > 0);
   const view = decided ? channelView : "clicks";
   const url = link?.alias ? publicShortUrl(link.alias) : "";
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {}
-  };
 
   return (
     <section className={PANEL_SECTION}>
@@ -193,27 +168,26 @@ function ShareSection({ formId, metrics, stepForm, canShare, onShare, reviewed =
         description={stepForm ? "Bu form akışın bir adımı; başvuranlar önceki adımı geçince açılır." : "Kısa linki kopyala ya da Paylaş'tan kanal seç; kanaldan gelenler aşağıda ayrı sayılır."}
       />
       <div className="flex items-center gap-2">
-        <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-white/10 bg-black/20 pl-2.5 pr-1 sm:h-8">
-          <Link2 size={13} className="shrink-0 text-neutral-500" />
-          <span className={`min-w-0 flex-1 truncate font-mono text-2xs ${url ? "text-skylab-300" : "text-neutral-500"}`}>
+        <div className="flex h-8 min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-input bg-background/60 pl-2.5 pr-1 pointer-coarse:h-10">
+          <Link2 size={13} className="shrink-0 text-subtle-foreground" />
+          <span className={`min-w-0 flex-1 truncate font-mono text-2xs ${url ? "text-skylab-300" : "text-subtle-foreground"}`}>
             {url ? url.replace(/^https?:\/\//, "") : "Henüz kısa link yok"}
           </span>
-          {url ? (
-            <button type="button" onClick={copy} title="Kopyala" aria-label="Kısa linki kopyala"
-              className={`grid size-9 shrink-0 place-items-center rounded-md transition-colors sm:size-6 ${copied ? "text-emerald-300" : "text-neutral-400 hover:bg-white/5 hover:text-neutral-100"}`}
-            >
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-            </button>
-          ) : null}
+          {url ? <CopyButton value={url} label="Kısa linki kopyala" /> : null}
         </div>
-        <PanelButton touch icon={Share2} onClick={onShare} disabled={!canShare}>Paylaş</PanelButton>
+        <Button variant="outline" size="md" onClick={onShare} disabled={!canShare}>
+          <Share2 aria-hidden="true" />
+          Paylaş
+        </Button>
       </div>
       {!stepForm && Array.isArray(metrics?.channels) ? (
         <div>
           <Hairline right={(
             <>
               <span className="text-3xs text-neutral-600">Son 90 gün</span>
-              {decided ? <Segmented options={[["clicks", "Tıklama"], ["decisions", "Karar"]]} value={view} onChange={setChannelView} /> : null}
+              {decided ? (
+                <SegmentedControl size="sm" aria-label="Kanal görünümü" options={segmentsOf([["clicks", "Tıklama"], ["decisions", "Karar"]])} value={view} onValueChange={setChannelView} />
+              ) : null}
             </>
           )}>Kanallar</Hairline>
           <div className="mt-3"><ChannelsTable channels={metrics.channels} view={view} /></div>
@@ -239,7 +213,7 @@ function ParticipationSection({ metrics, attempts, timed }) {
   return (
     <section className={PANEL_SECTION}>
       <p className="font-semibold text-neutral-100">Katılım</p>
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         {timed && attempts ? (
           <>
             <KV label="Teslim süresi" hint="Medyan"><span className="tabular-nums">{middle != null ? shortDuration(middle * 60_000) : "--"}</span></KV>
@@ -257,7 +231,12 @@ function ParticipationSection({ metrics, attempts, timed }) {
           ) : <KV label="Ortalama süre"><span className="font-semibold tabular-nums text-neutral-100">{formatDuration(metrics.averageCompletionTime)}</span></KV>
         )}
       </div>
-      <SourceBreakdownBar registered={metrics.sourceBreakdown?.registered ?? 0} anonymous={metrics.sourceBreakdown?.anonymous ?? 0} />
+      {/* The channel bars above draw in these two, so the panel keeps one palette */}
+      <ProportionBar segments={[
+        { key: "registered", label: "Kayıtlı", value: metrics.sourceBreakdown?.registered ?? 0, color: "var(--skylab-500)" },
+        { key: "anonymous", label: "Anonim", value: metrics.sourceBreakdown?.anonymous ?? 0, color: "var(--skylab-800)" },
+      ]}
+      />
     </section>
   );
 }
@@ -296,7 +275,7 @@ function InfoSection({ form, flow, onFlow, readOnly = false }) {
   return (
     <section className={PANEL_SECTION}>
       <SectionHeader title="Form bilgileri" />
-      <div className="divide-y divide-white/5">
+      <div className="divide-y divide-ink/5">
         <KV label="Soru"><span className="tabular-nums">{questionCount}</span></KV>
         <KV label="Akış">
           {workflow ? (
