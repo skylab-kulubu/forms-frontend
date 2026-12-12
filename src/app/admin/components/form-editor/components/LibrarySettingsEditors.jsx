@@ -151,7 +151,7 @@ export function LibrarySettingsEditors() {
     const isRemoveMode = boardMemberIds.length > 0;
 
     return (
-        <section className={PANEL_SECTION}>
+        <section className={`${PANEL_SECTION} relative`}>
             <SectionHeader title="Düzenleme ekibi" description="Formu düzenleyebilecek kişileri buradan ekleyin ya da kaldırın."
                 expanded={isExpanded} onToggle={() => setIsExpanded((v) => !v)}
             />
@@ -184,13 +184,14 @@ export function LibrarySettingsEditors() {
                 </PanelButton>
             )}
 
-            <div className="relative" ref={userPickerRef}>
+            {/* Anchor the picker to the section so Collapse can't clip it on first open. */}
+            <div ref={userPickerRef}>
                 <PanelInput value={userSearch} onChange={(event) => { setUserSearch(event.target.value); if (!showUserPicker) setShowUserPicker(true); }} onFocus={() => setShowUserPicker(true)}
                     placeholder="E-posta ile kullanıcı ara..." aria-label="E-posta ile kullanıcı ara"
                 />
                 <AnimatePresence>
                     {showUserPicker && userSearch.length >= 2 && (
-                        <SearchPicker searchValue={userSearch} onSearchChange={setUserSearch} items={foundUsers} itemsPerPage={4} activeItemId={null} getItemId={(u) => u.id} onSelect={handleAddEditor} searchable={false} loading={isUsersLoading} footerText={isUsersLoading ? "Aranıyor..." : "Listeden kullanıcı seçiniz."} showClear={false} className="absolute top-full left-0 mt-1 w-full"
+                        <SearchPicker searchValue={userSearch} onSearchChange={setUserSearch} items={foundUsers} itemsPerPage={4} activeItemId={null} getItemId={(u) => u.id} onSelect={handleAddEditor} searchable={false} loading={isUsersLoading} footerText={isUsersLoading ? "Aranıyor..." : "Listeden kullanıcı seçiniz."} showClear={false} className="absolute left-0 mt-1 w-full"
                             renderItem={(user, { active, onSelect }) => {
                                 const isAdded = editorsList.some(e => e.user.id === user.id);
                                 return (
